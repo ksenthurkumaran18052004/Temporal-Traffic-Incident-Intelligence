@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "demo",
+      "runtimeExecutable": "demo/.venv/Scripts/python.exe",
+      "runtimeArgs": ["demo/app.py", "--port", "8765", "--no-browser"],
+      "port": 8765
+    },
+    {
+      "name": "demo-test",
+      "runtimeExecutable": "demo/.venv/Scripts/python.exe",
+      "runtimeArgs": ["demo/app.py", "--port", "8766", "--no-browser", "--bundle", "C:/Users/shant/AppData/Local/Temp/claude/9bb7e8ea6ec08b57/5c4fbf9f-3bc3-4c3b-bcd0-93ea57e45d2a/scratchpad/fake_bundle"],
+      "port": 8766
+    }
+  ]
+}

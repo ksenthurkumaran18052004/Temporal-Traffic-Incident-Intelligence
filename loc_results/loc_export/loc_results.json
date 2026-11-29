@@ -1,0 +1,29 @@
+{
+ "chosen": "heatmap-syn",
+ "test_end_to_end": 0.4852563818346898,
+ "test_at_true_time": 0.7765497892477564,
+ "baseline_centre": 0.2524857628753773,
+ "baseline_average_location": 0.26072351701886154,
+ "demo_bar": 0.35,
+ "passes_demo_bar": true,
+ "mean_box": [
+  0.1271988418398835,
+  0.11881774725886773
+ ],
+ "table": [
+  {
+   "method": "heatmap-syn",
+   "train_pred": 0.5257110028521217,
+   "train_gt": 0.8213711684330738,
+   "test_pred": 0.4852563818346898,
+   "test_gt": 0.7765497892477564
+  },
+  {
+   "method": "heatmap-realonly",
+   "train_pred": 0.5232688131096488,
+   "train_gt": 0.8194361459931787,
+   "test_pred": 0.4950432631977299,
+   "test_gt": 0.7745868268647322
+  }
+ ]
+}
