@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Traffic Incident Intelligence</title>
+<style>
+  :root{--ink:#17212b;--mute:#5b6875;--line:#dde3ea;--bg:#f4f6f8;--card:#fff;--blue:#2563a8;--orange:#d9661f;--green:#1d8a52;--red:#c2382f}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.45 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+  header{background:var(--ink);color:#fff;padding:14px 28px;display:flex;align-items:center;gap:28px;flex-wrap:wrap}
+  header h1{font-size:21px;margin:0}
+  header small{display:block;color:#b9c4cf;font-size:13px}
+  nav{margin-left:auto;display:flex;gap:6px}
+  nav button{background:transparent;color:#cfd8e1;border:1px solid #3d4a57;border-radius:8px;padding:8px 16px;cursor:pointer;font:inherit}
+  nav button.on{background:#fff;color:var(--ink);border-color:#fff;font-weight:600}
+  main{max-width:1500px;margin:0 auto;padding:18px 24px 40px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+  h2{font-size:17px;margin:0 0 10px}
+  .grid{display:grid;grid-template-columns:230px minmax(0,1fr) 380px;gap:16px;align-items:start}
+  @media(max-width:1150px){.grid{grid-template-columns:1fr}}
+  .clips{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .clips button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:9px 4px;cursor:pointer;font:inherit;font-size:14px}
+  .clips button.on{border-color:var(--blue);background:#e9f1fb;font-weight:600}
+  .drop{margin-top:14px;border:2px dashed #b9c4cf;border-radius:10px;padding:16px 10px;text-align:center;cursor:pointer;color:var(--mute);font-size:14px}
+  .drop.over{border-color:var(--blue);background:#e9f1fb}
+  .stage{position:relative;background:#000;border-radius:10px;overflow:hidden}
+  video{display:block;width:100%;height:auto}
+  .wrap{position:relative;display:inline-block;max-width:100%;vertical-align:top}
+  .stage{text-align:center;min-height:240px}
+  .dot{position:absolute;pointer-events:none;display:none;border:3px solid;box-shadow:0 0 0 2px #0008}
+  .dot span{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);white-space:nowrap;font-size:13px;font-weight:700;color:#fff;padding:2px 8px;border-radius:5px}
+  #dotP{width:34px;height:34px;margin:-17px;border-radius:50%;border-color:#ff8a3d;border-style:dashed}
+  #dotP span{background:#c4570f;top:calc(100% + 6px);bottom:auto}
+  #dotT{width:44px;height:44px;margin:-22px;border-radius:4px;border-color:#38d68a}
+  #dotT.real{margin:0}
+  #dotT span{background:#1d8a52}
+  #heat{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  .btn{background:var(--blue);color:#fff;border:0;border-radius:8px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer}
+  .btn.alt{background:#fff;color:var(--ink);border:1px solid #aab6c3}
+  .btn:disabled{opacity:.55;cursor:wait}
+  .tag{font-size:13px;color:var(--mute)}
+  label.chk{font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center}
+  svg{width:100%;display:block;cursor:pointer}
+  .legend{display:flex;gap:16px;font-size:13px;color:var(--mute);flex-wrap:wrap}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .frames{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px}
+  .frames figure{margin:0;cursor:pointer}
+  .frames img{width:100%;border-radius:6px;display:block}
+  .frames figcaption{font-size:12px;color:var(--mute);text-align:center}
+  .big{font-size:34px;font-weight:700;line-height:1.1;text-transform:capitalize}
+  .bar{display:grid;grid-template-columns:92px 1fr 48px;gap:8px;align-items:center;margin:7px 0;font-size:14px}
+  .bar div.t{height:14px;background:#e8edf2;border-radius:7px;overflow:hidden}
+  .bar div.t span{display:block;height:100%;background:#8aa6c4}
+  .bar.top div.t span{background:var(--orange)}
+  .kv{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding:9px 0;font-size:15px}
+  .verdict{border-radius:10px;padding:10px 12px;margin-top:10px;font-weight:600}
+  .ok{background:#e4f5ec;color:var(--green)}.no{background:#fbe9e7;color:var(--red)}
+  .err{background:#fbe9e7;color:var(--red);border-radius:8px;padding:10px 12px;margin-top:10px;display:none}
+  table{border-collapse:collapse;width:100%;font-size:14.5px}
+  th,td{border-bottom:1px solid var(--line);padding:7px 9px;text-align:right}
+  th:first-child,td:first-child{text-align:left}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+  @media(max-width:950px){.two{grid-template-columns:1fr}}
+  .hide{display:none}
+  img.arch{width:100%;border:1px solid var(--line);border-radius:10px}
+  li{margin:6px 0}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Temporal Traffic Incident Intelligence</h1><small>What happened, and when, from a single CCTV clip. CS 349 project by Senthur Kumaran Karthikeyan</small></div>
+  <nav>
+    <button data-tab="demo" class="on">Live demo</button>
+    <button data-tab="how">How it works</button>
+    <button data-tab="results">Results</button>
+  </nav>
+</header>
+<main>
+<section id="tab-demo">
+  <div class="grid">
+    <aside class="card">
+      <h2>Test clips</h2>
+      <div class="clips" id="clips"></div>
+      <div class="tag" style="margin-top:8px">Drawn at random from the real test set, an equal number per true class, so some are misses.</div>
+      <div class="drop" id="drop">Drop your own video here<br>or click to choose<input type="file" id="file" accept="video/*" hidden></div>
+    </aside>
+
+    <div>
+      <div class="card">
+        <div class="stage"><div class="wrap"><video id="video" controls muted playsinline></video><canvas id="heat" width="32" height="32"></canvas><div class="dot" id="dotP"><span>Model's guess</span></div><div class="dot" id="dotT"><span>Actual crash here</span></div></div></div>
+        <div class="row">
+          <button class="btn" id="run">Run the first model live (laptop)</button>
+          <button class="btn alt" id="guess">Go to the model's guess</button>
+          <button class="btn alt" id="reveal">Reveal the true answer</button>
+          <button class="btn alt hide" id="replay">Replay the crash slowly</button>
+          <span class="tag" id="source"></span>
+        </div>
+        <div class="row" id="locRow"><label class="chk"><input type="checkbox" id="showloc" checked> <span id="locText">Show where the model thinks the impact is</span></label></div>
+        <div class="tag" style="margin-top:6px">Marks appear only within 1 second of their moment. Green box: the dataset's label (after reveal). Dashed orange circle: the model's guess. The coloured glow shows which spots the model rates as likely.</div>
+        <div class="err" id="err"></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h2>When does the model think the crash happens?</h2>
+        <svg id="chart" viewBox="0 0 800 170" preserveAspectRatio="none" style="height:170px"></svg>
+        <div class="legend"><span><i style="background:#2563a8"></i>per-frame crash score</span><span><i style="background:#d9661f"></i>predicted time</span><span><i style="background:#1d8a52"></i>true time (after reveal)</span><span><i style="background:#17212b"></i>video position (click to jump)</span></div>
+        <div id="framesBox" class="hide"><h2 style="margin-top:14px">The five frames the model scored highest</h2><div class="frames" id="frames"></div></div>
+      </div>
+    </div>
+
+    <aside class="card">
+      <h2>Model prediction</h2>
+      <div class="big" id="predType">&ndash;</div>
+      <div class="tag" id="predConf"></div>
+      <div id="bars" style="margin-top:12px"></div>
+      <div class="kv"><span>Predicted crash time</span><b id="predTime">&ndash;</b></div>
+      <div id="truth" class="hide">
+        <div class="kv"><span>True collision type</span><b id="trueType" style="text-transform:capitalize"></b></div>
+        <div class="kv"><span>True crash time</span><b id="trueTime"></b></div>
+        <div class="verdict" id="verdict"></div>
+      </div>
+      <div class="tag" id="modelNote" style="margin-top:12px"></div>
+    </aside>
+  </div>
+</section>
+
+<section id="tab-how" class="hide">
+  <div class="card">
+    <h2>What produces the saved predictions (run ahead of time on Quest)</h2>
+    <ol>
+      <li><b>Motion features:</b> 8 frames per second go through a frozen <b>DINOv2-base</b>. For each step we keep the whole-frame summary and what <b>changed</b>, patch by patch, since 0.25 s and 1 s earlier.</li>
+      <li><b>Timing network:</b> a small dilated convolution network over time scores every step, trained to peak at the crash. It also predicts the <b>collision type</b>.</li>
+      <li><b>Crash time:</b> 25% this new network and 75% the first model's frame scores.</li>
+      <li><b>Impact location:</b> three 448-pixel frames go through a partly fine-tuned DINOv2-base that draws a heat map from how the patches change. This is done at the <b>3 most likely times</b>, and the maps are averaged, with more weight on the likelier times.</li>
+    </ol>
+    <h2 style="margin-top:14px">The first model (what runs live on this laptop)</h2>
+    <p>64 evenly spaced frames &rarr; frozen DINOv2-base &rarr; bidirectional GRU that scores each frame &rarr; crash type and time. Five models are averaged. It also handles videos you upload. It draws no impact heat map.</p>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h2>The wider study: best single model in the project</h2>
+    <p class="tag">This diagram shows the most accurate configuration, which combines three large backbones. The live demo uses the smaller DINOv2-base so it can run on a laptop without a GPU.</p>
+    <a href="/architecture.png" target="_blank"><img class="arch" src="/architecture.png" alt="Data flow and model architecture"></a>
+  </div>
+</section>
+
+<section id="tab-results" class="hide">
+  <div class="two">
+    <div class="card"><h2>Collision type accuracy</h2><div id="accBars"></div><p class="tag">Paper figures are from the ACCIDENT benchmark paper, whose training protocol differs, so compare loosely. Project numbers are the best of many configurations on one test set, so read them as slightly optimistic.</p></div>
+    <div class="card"><h2>Saved predictions, measured on <span id="nTest"></span> real test clips</h2><div id="demoMetrics"></div><h2 style="margin-top:14px">Confusion matrix (rows: truth)</h2><table id="cm"></table></div>
+  </div>
+  <div class="two">
+    <div class="card"><h2>What we learned</h2><ul>
+      <li><b>Position matters for location:</b> keeping DINOv2's patch grid and drawing a heat map raised the location score from 0.269 to 0.485.</li>
+      <li><b>Dense motion helps timing:</b> clips timed within 1 s went from 23% to 45%, and with the new times location rose from 0.485 to 0.603.</li>
+      <li><b>Check against a blind guess:</b> using only the clip's length, without watching it, times 33% within 1 s. That beats our first model (23%), so beating the clip midpoint was too easy a test.</li>
+      <li><b>Macro F1 rose, accuracy did not:</b> macro F1 went from 0.270 to 0.367, while type accuracy went from 0.518 to 0.505.</li>
+      <li><b>Timing still limits location:</b> given the true crash time, the location model scores 0.777.</li>
+      <li><b>A large vision-language model did not help much:</b> Qwen3-VL, with no training on this data, scored 0.350 on location.</li>
+      <li><b>Synthetic data cuts both ways:</b> in our earlier study it raised accuracy but hid the rare crash types.</li>
+    </ul></div>
+    <div class="card"><h2>Best accuracy model: share of each class it gets right</h2>
+      <table><tr><th>Collision type</th><th>Share of test clips</th><th>Correctly identified</th></tr>
+      <tr><td>single vehicle</td><td>33%</td><td>92%</td></tr><tr><td>t-bone</td><td>33%</td><td>71%</td></tr><tr><td>rear-end</td><td>16%</td><td>0%</td></tr><tr><td>sideswipe</td><td>12%</td><td>0.5%</td></tr><tr><td>head-on</td><td>6%</td><td>8%</td></tr></table>
+      <p class="tag">The accuracy comes mostly from the two common classes. A class-balanced variant reaches 34% on rear-end and 41% on head-on, with lower overall accuracy (0.47).</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const CLASSES = ["single","t-bone","rear-end","sideswipe","head-on"];
+let info, current = null, revealed = false;
+const video = $("video");
+
+function el(tag, text, cls){ const e = document.createElement(tag); if(text !== undefined) e.textContent = text; if(cls) e.className = cls; return e; }
+
+function barRow(name, value, top, label){
+  const row = el("div", undefined, "bar" + (top ? " top" : ""));
+  const track = el("div", undefined, "t"), fill = el("span");
+  fill.style.width = (100 * value).toFixed(1) + "%"; track.appendChild(fill);
+  row.append(el("span", name), track, el("span", label || Math.round(100 * value) + "%"));
+  return row;
+}
+
+function showError(msg){ $("err").textContent = msg || ""; $("err").style.display = msg ? "block" : "none"; }
+
+function render(){
+  const p = current && current.pred;
+  $("bars").replaceChildren(); $("framesBox").classList.add("hide");
+  if(!p){ $("predType").textContent = "–"; $("predConf").textContent = ""; $("predTime").textContent = "–"; locControls(); draw(); return; }
+  const best = p.probs.indexOf(Math.max(...p.probs));
+  $("predType").textContent = CLASSES[best];
+  $("predConf").textContent = "model confidence " + Math.round(100 * p.probs[best]) + "%";
+  p.probs.forEach((v, i) => $("bars").appendChild(barRow(CLASSES[i], v, i === best)));
+  const dur = current.duration || video.duration;
+  $("predTime").textContent = dur ? (p.time_frac * dur).toFixed(1) + " s" : "–";
+  const s = current.sample;
+  $("reveal").style.display = s ? "" : "none";
+  $("truth").classList.toggle("hide", !(revealed && s));
+  if(revealed && s){
+    $("trueType").textContent = s.true_type;
+    $("trueTime").textContent = s.true_time.toFixed(1) + " s";
+    const right = CLASSES[best] === s.true_type, off = Math.abs(p.time_frac * dur - s.true_time);
+    $("verdict").className = "verdict " + (right ? "ok" : "no");
+    $("verdict").textContent = (right ? "Correct type. " : "Wrong type. ") + "Time off by " + off.toFixed(1) + " s.";
+  }
+  if(p.key_frames){
+    $("framesBox").classList.remove("hide"); $("frames").replaceChildren();
+    p.key_frames.forEach(k => {
+      const f = el("figure"), img = el("img"); img.src = k.jpg;
+      img.alt = "frame";
+      f.append(img, el("figcaption", dur ? (k.frac * dur).toFixed(1) + " s" : ""));
+      f.onclick = () => seek(k.frac);
+      $("frames").appendChild(f);
+    });
+  }
+  locControls(); draw(); dots();
+}
+
+function seek(frac){ if(video.duration){ video.currentTime = frac * video.duration; video.pause(); } }
+
+function draw(){
+  const svg = $("chart"), NS = "http://www.w3.org/2000/svg"; svg.replaceChildren();
+  const add = (tag, attrs) => { const e = document.createElementNS(NS, tag); for(const k in attrs) e.setAttribute(k, attrs[k]); svg.appendChild(e); return e; };
+  add("line", {x1:0, y1:160, x2:800, y2:160, stroke:"#c8d1db"});
+  const p = current && current.pred;
+  if(p){
+    const max = Math.max(...p.frame_p) || 1;
+    const pts = p.frame_p.map((v, i) => `${(p.fracs[i] * 800).toFixed(1)},${(160 - 145 * v / max).toFixed(1)}`);
+    add("polygon", {points:`${p.fracs[0] * 800},160 ${pts.join(" ")} ${p.fracs[p.fracs.length - 1] * 800},160`, fill:"#2563a822"});
+    add("polyline", {points:pts.join(" "), fill:"none", stroke:"#2563a8", "stroke-width":2.5, "vector-effect":"non-scaling-stroke"});
+    const mark = (frac, color, dash) => add("line", {x1:frac * 800, x2:frac * 800, y1:4, y2:160, stroke:color, "stroke-width":3, "stroke-dasharray":dash, "vector-effect":"non-scaling-stroke"});
+    mark(p.time_frac, "#d9661f", "");
+    const s = current.sample;
+    if(revealed && s) mark(Math.min(s.true_time / s.duration, 1), "#1d8a52", "7 4");
+  }
+  if(video.duration){
+    const x = 800 * video.currentTime / video.duration;
+    add("line", {id:"head", x1:x, x2:x, y1:0, y2:160, stroke:"#17212b", "stroke-width":1.5, "vector-effect":"non-scaling-stroke"});
+  }
+}
+
+const WINDOW_S = 1.0;   // how long before and after its moment a mark stays on screen
+
+function dots(){
+  const place = (dot, xy, on) => { dot.style.display = on ? "block" : "none"; if(on){ dot.style.left = (100 * xy[0]) + "%"; dot.style.top = (100 * xy[1]) + "%"; } };
+  const p = current && current.pred, s = current && current.sample;
+  const near = frac => video.duration && Math.abs(video.currentTime - frac * video.duration) <= WINDOW_S;
+  // the impact model ran on Quest at the saved predicted time; there is none for your own uploads
+  const imp = s && s.impact;
+  const showGuess = !!($("showloc").checked && imp && current.pred === s.prediction && near(s.prediction.time_frac));
+  place($("dotP"), imp && imp.point, showGuess);
+  $("heat").style.display = showGuess && imp.heat ? "block" : "none";
+  const showTrue = !!(revealed && s && near(Math.min(s.true_time / s.duration, 1)));
+  const box = s && s.true_box, t = $("dotT");   // true_box = [x1, y1, x2, y2] when the bundle has it
+  t.classList.toggle("real", !!box);
+  place(t, box ? [box[0], box[1]] : s && s.true_loc, showTrue);
+  if(box){ t.style.width = (100 * (box[2] - box[0])) + "%"; t.style.height = (100 * (box[3] - box[1])) + "%"; }
+  $("replay").classList.toggle("hide", !(revealed && s));
+}
+
+function paintHeat(heat){
+  const ctx = $("heat").getContext("2d"), n = 32, img = ctx.createImageData(n, n);
+  if(heat) heat.forEach((row, y) => row.forEach((v, x) => {
+    img.data.set([255, Math.round(220 * (1 - v)), 0, v < 0.08 ? 0 : Math.round(140 * v)], 4 * (y * n + x));
+  }));
+  ctx.putImageData(img, 0, 0);
+}
+
+function locControls(){
+  const imp = current && current.sample && current.sample.impact;
+  const saved = imp && current.pred === current.sample.prediction;
+  $("locRow").style.display = saved ? "" : "none";
+  $("guess").style.display = saved ? "" : "none";
+  paintHeat(imp && imp.heat);
+}
+
+function replayCrash(){
+  const s = current && current.sample;
+  if(!s || !video.duration) return;
+  const at = Math.min(s.true_time / s.duration, 1) * video.duration;
+  video.currentTime = Math.max(at - 2, 0);
+  video.playbackRate = 0.5;
+  video.play();
+  const stop = () => { if(video.currentTime >= Math.min(at + 2, video.duration - 0.05) || video.paused){ video.playbackRate = 1; video.removeEventListener("timeupdate", stop); video.pause(); } };
+  video.addEventListener("timeupdate", stop);
+}
+
+function selectSample(i){
+  const s = info.samples[i];
+  current = {sample:s, index:i, duration:s.duration, pred:s.prediction};
+  revealed = false; showError("");
+  [...$("clips").children].forEach((b, j) => b.classList.toggle("on", i === j));
+  video.src = "/media/sample/" + i;
+  $("run").style.display = ""; $("source").textContent = "Showing the new model's prediction, computed on Quest.";
+  locControls(); render();
+}
+
+async function post(url, body){
+  const r = await fetch(url, {method:"POST", headers:{"X-Demo":"1"}, body});
+  const j = await r.json();
+  if(!r.ok) throw new Error(j.error || "request failed");
+  return j;
+}
+
+$("run").onclick = async () => {
+  if(!current || !current.sample) return;
+  const mine = current;
+  $("run").disabled = true; $("source").textContent = "Running the first model on this laptop, usually 20 to 50 seconds…"; showError("");
+  try{
+    const res = await post("/api/run/" + mine.index);
+    if(current === mine){ mine.pred = res; $("source").textContent = `First model, computed live on this laptop in ${res.seconds} s. Choose the clip again to see the new prediction.`; render(); }
+  }catch(e){ showError(e.message); $("source").textContent = ""; }
+  $("run").disabled = false;
+};
+
+async function upload(file){
+  if(!file) return;
+  const mine = {sample:null, pred:null};
+  current = mine; revealed = false; showError("");
+  [...$("clips").children].forEach(b => b.classList.remove("on"));
+  $("run").style.display = "none"; $("reveal").style.display = "none"; $("truth").classList.add("hide");
+  video.removeAttribute("src"); video.load(); locControls(); render(); dots();
+  $("source").textContent = `Analysing “${file.name}” on this laptop…`;
+  try{
+    const res = await post("/api/upload", file);
+    if(current !== mine) return;
+    mine.pred = res; mine.duration = res.duration; video.src = res.media;
+    $("source").textContent = `Your video, run through the first model in ${res.seconds} s. It assumes the clip contains a crash.`;
+    render();
+  }catch(e){ showError(e.message); $("source").textContent = ""; }
+}
+
+$("drop").onclick = () => $("file").click();
+$("file").onchange = e => { upload(e.target.files[0]); e.target.value = ""; };
+["dragover","dragenter"].forEach(n => $("drop").addEventListener(n, e => { e.preventDefault(); $("drop").classList.add("over"); }));
+["dragleave","drop"].forEach(n => $("drop").addEventListener(n, e => { e.preventDefault(); $("drop").classList.remove("over"); }));
+$("drop").addEventListener("drop", e => upload(e.dataTransfer.files[0]));
+$("reveal").onclick = () => {
+  revealed = true; render();
+  const s = current && current.sample;
+  if(s) seek(Math.min(s.true_time / s.duration, 1));   // jump to the real crash moment so the mark is visible
+};
+$("replay").onclick = replayCrash;
+$("guess").onclick = () => { $("showloc").checked = true; seek(current.sample.prediction.time_frac); dots(); };
+$("showloc").onchange = dots;
+video.addEventListener("timeupdate", () => { draw(); dots(); });
+video.addEventListener("seeked", dots);
+video.addEventListener("loadedmetadata", () => {
+  // size the player from the clip's shape (no letterboxing, so the impact marker stays aligned)
+  const ratio = video.videoWidth / video.videoHeight || 16 / 9;
+  video.parentElement.style.width = `min(100%, calc(42vh * ${ratio}))`;
+  draw(); dots();
+});
+$("chart").onclick = e => { const r = $("chart").getBoundingClientRect(); seek((e.clientX - r.left) / r.width); };
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+  ["demo","how","results"].forEach(t => $("tab-" + t).classList.toggle("hide", t !== b.dataset.tab));
+  if(b.dataset.tab !== "demo") video.pause();
+});
+
+(async () => {
+  info = await (await fetch("/api/info")).json();
+  const m = info.metrics;
+  info.samples.forEach((s, i) => { const b = el("button", "Clip " + (i + 1)); b.onclick = () => selectSample(i); $("clips").appendChild(b); });
+  $("modelNote").textContent = `Saved predictions: new motion model, run on Quest. Type accuracy ${m.accuracy.toFixed(3)} on ${m.n_test.toLocaleString()} real test clips (always guessing the commonest class: ${m.majority_accuracy.toFixed(3)}). Live runs and uploads use the first model (${m.first_model.accuracy.toFixed(3)}).`;
+  $("nTest").textContent = m.n_test.toLocaleString();
+  [["Guess commonest class",0.335],["ResNet-18 + GRU (proposal)",0.42],["Paper: crash-area crop",0.471],["First model (runs live here)",m.first_model.accuracy],["New motion model (saved)",m.accuracy],["Best single model (3 backbones)",0.527],["Best ensemble",0.55],["Humans (paper)",0.923]]
+    .forEach(([n, v]) => { const r = barRow(n, v, n === "New motion model (saved)", v.toFixed(3)); r.style.gridTemplateColumns = "230px 1fr 52px"; $("accBars").appendChild(r); });
+  const t = el("table");
+  if(m.impact) $("locText").textContent = `Show where the model thinks the impact is (run on Quest; location score ${m.impact.score.toFixed(3)} on ${m.n_test.toLocaleString()} test clips, guessing the image centre ${m.impact.centre.toFixed(3)})`;
+  const f = m.first_model, pct = v => (100 * v).toFixed(1) + "%", num = v => v.toFixed(3);
+  const head0 = el("tr"); ["Measure","New","First model","Simple guess"].forEach(x => head0.appendChild(el("th", x))); t.appendChild(head0);
+  [["Type accuracy", num(m.accuracy), num(f.accuracy), num(m.majority_accuracy)],
+   ["Type macro F1", num(m.macro_f1), num(f.macro_f1), "–"],
+   ["Timed within 1 s", pct(m.time_within_1s), pct(f.within_1s), pct(m.time_within_1s_blind)],
+   ["Time score (1 s)", num(m.time_score["1.0"]), num(f.time_score["1.0"]), num(m.time_score_blind["1.0"])],
+   ["Location score", num(m.impact.score), num(m.impact.score_first_timing), num(m.impact.centre)],
+   ["Location if given the true time", num(m.impact.score_true_time), num(m.impact.score_true_time), num(m.impact.centre)]]
+    .forEach(row => { const tr = el("tr"); row.forEach(v => tr.appendChild(el("td", v))); t.appendChild(tr); });
+  $("demoMetrics").appendChild(t);
+  $("demoMetrics").appendChild(el("p", "Simple guess: the commonest type; for time, a guess from the clip's length alone, without watching it; for location, the image centre. In the location rows, First model means the same heat-map model run at the first model's crash time.", "tag"));
+  const head = el("tr"); head.appendChild(el("th", "")); m.classes.forEach(c => head.appendChild(el("th", c))); $("cm").appendChild(head);
+  m.confusion_matrix.forEach((row, i) => { const tr = el("tr"); tr.appendChild(el("td", m.classes[i])); const sum = row.reduce((a, b) => a + b, 0) || 1;
+    row.forEach(v => { const td = el("td", v); td.style.background = `rgba(37,99,168,${(0.55 * v / sum).toFixed(3)})`; tr.appendChild(td); }); $("cm").appendChild(tr); });
+  if(info.samples.length) selectSample(0);
+})();
+</script>
+</body>
+</html>
